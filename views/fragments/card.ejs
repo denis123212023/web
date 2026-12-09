@@ -1,20 +1,93 @@
-<div class="col-12 col-md-6 col-lg-3">
-    <div class="card product-card h-100">
+<%
+  const stockText = product.type_to_ord || 'В наличии';
+  const isInStock = stockText === 'В наличии';
+  const isLowStock = stockText === 'Осталось мало';
+  const isOutOfStock = stockText.toLowerCase().includes('нет в наличии');
 
-        <img id="src" src="<%= product.img_src %>"
-             class="card-img-top" alt="<%= product.card_name %>">
+  let stockBadgeClass = 'bg-[#3B82F6]/10 text-[#2563EB]';
+  let stockDotColor = '#2563EB';
+  if (isInStock) {
+    stockBadgeClass = 'bg-[#1ABA1A]/5 text-[#1ABA1A]';
+    stockDotColor = '#1ABA1A';
+  } else if (isLowStock) {
+    stockBadgeClass = 'bg-[#F59E0B]/10 text-[#D97706]';
+    stockDotColor = '#D97706';
+  } else if (isOutOfStock) {
+    stockBadgeClass = 'bg-[#F1352B]/5 text-[#F1352B]';
+    stockDotColor = '#F1352B';
+  }
 
-        <div class="card-body d-flex flex-column">
+  const hasDiscount = Boolean(product.discount || (product.old_price && Number(product.old_price) > Number(product.price)));
+  const discountValue = product.discount || (hasDiscount && !isNaN(Number(product.price)) && !isNaN(Number(product.old_price))
+    ? ('-' + Math.round((1 - Number(product.price) / Number(product.old_price)) * 100) + '%')
+    : '');
+  const formatPrice = (val) => typeof val === 'number' ? val.toLocaleString('ru-RU') + ' ₽' : val;
+%>
+<div class="w-[248px] h-[484px] flex-none">
+    <div class="card product-card w-full h-full bg-white flex flex-col">
+        <div class="relative w-full h-[220px] flex-none p-3 border-b border-gray-100 flex items-center justify-center bg-white">
+            <div class="absolute top-[16px] left-[16px] z-10 flex flex-col items-start gap-1.5">
+                <% if (hasDiscount) { %>
+                    <div class="min-w-[71px] min-h-[42px] px-2.5 py-1 rounded-[7px] bg-[#1ABA1A] text-white flex flex-col justify-center leading-tight shadow-sm">
+                        <span class="text-[10px] font-normal uppercase tracking-wide opacity-95">Скидка</span>
+                        <span class="text-[13px] font-bold"><%= discountValue %></span>
+                    </div>
+                <% } %>
+                <% if (product.is_new) { %>
+                    <div class="px-2.5 py-1 rounded-[7px] bg-[#111827] text-white text-[10px] font-bold uppercase tracking-wide leading-tight shadow-sm">
+                        Новинка
+                    </div>
+                <% } %>
+            </div>
 
-            <h5 id="name_on_card" class="card-title"><%= product.name_on_card %></h5>
+            <button type="button"
+                    aria-label="Добавить в закладки"
+                    aria-pressed="<%= product.is_bookmarked ? 'true' : 'false' %>"
+                    title="В закладки"
+                    onclick="const pressed = this.getAttribute('aria-pressed') === 'true'; this.setAttribute('aria-pressed', String(!pressed)); const svg = this.querySelector('svg'); svg.classList.toggle('text-[#1ABA1A]', !pressed); svg.classList.toggle('fill-[#1ABA1A]', !pressed); svg.classList.toggle('text-gray-500', pressed); svg.classList.toggle('fill-none', pressed);"
+                    class="absolute top-[16px] right-[16px] z-10 w-[32px] h-[32px] rounded-full bg-[#E2E4EB] hover:bg-[#d5d8e2] flex items-center justify-center transition-colors border-0 p-0 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+                     class="w-4 h-4 transition-colors <%= product.is_bookmarked ? 'text-[#1ABA1A] fill-[#1ABA1A]' : 'text-gray-500 fill-none' %>">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
+                </svg>
+            </button>
 
-            <p id="small_desc" class="card-text text-muted small">
+            <img id="src" src="<%= product.img_src %>"
+                 class="card-img-top w-full !h-full !object-contain" alt="<%= product.card_name %>">
+        </div>
+
+        <div class="card-body d-flex flex-column flex-1 p-3 overflow-hidden">
+
+            <h5 id="name_on_card" class="card-title text-[15px] font-bold leading-snug h-[42px] overflow-hidden mb-1.5"><%= product.name_on_card %></h5>
+
+            <p id="small_desc" class="card-text text-muted small text-[12px] leading-snug h-[54px] overflow-hidden mb-2">
                 <%= product.small_desc %>
             </p>
 
             <div class="mt-auto">
-                <p id="price" class="price mb-2"><%= product.price %></p>
-                <button type="button" class="btn btn-primary w-100" onclick="window.location.href='/product/<%= product.id %>'"" >Подробнее</button>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <p id="price" class="price mb-0 text-[18px] font-bold <%= hasDiscount ? '!text-[#F1352B]' : '!text-[#111827]' %>">
+                        <%= formatPrice(product.price) %>
+                    </p>
+                    <% if (hasDiscount && product.old_price) { %>
+                        <span class="text-[13px] text-gray-400 line-through"><%= formatPrice(product.old_price) %></span>
+                    <% } %>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                    <span class="inline-flex items-center gap-1.5 h-[21px] px-2 rounded-[6px] text-[11px] font-semibold leading-none <%= stockBadgeClass %>">
+                        <% if (isInStock) { %>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 shrink-0">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
+                            </svg>
+                        <% } else { %>
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: <%= stockDotColor %>;"></span>
+                        <% } %>
+                        <span><%= stockText %></span>
+                    </span>
+                </div>
+
+                <button type="button" class="btn btn-primary w-100" onclick="window.location.href='/product/<%= product.id %>'">Подробнее</button>
             </div>
 
         </div>
